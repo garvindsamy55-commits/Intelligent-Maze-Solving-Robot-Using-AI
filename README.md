@@ -134,7 +134,8 @@ The visual design follows a futuristic robotics laboratory aesthetic:
 
 ### Step 1: Clone or Navigate to the Project Directory
 ```powershell
-cd "d:\Intelligent Maze-Solving Robot Using AI"
+git clone https://github.com/garvindsamy55-commits/Intelligent-Maze-Solving-Robot-Using-AI.git
+cd Intelligent-Maze-Solving-Robot-Using-AI
 ```
 
 ### Step 2: Activate the Virtual Environment
