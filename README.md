@@ -1,13 +1,13 @@
 # Intelligent Maze-Solving Robot Using AI
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-00d9ff?style=for-the-badge&logo=github)](https://garvindsamy55-commits.github.io/Intelligent-Maze-Solving-Robot-Using-AI/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-00d9ff?style=for-the-badge&logo=vercel)](https://intel-sepia.vercel.app/)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Ursina Engine](https://img.shields.io/badge/3D%20Engine-Ursina%20%26%20Three.js-f97316?style=for-the-badge)](https://www.ursinaengine.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
 
 > **An advanced, software-only autonomous robotics simulation built with Python, Ursina Engine, Three.js, NumPy, and Matplotlib. Demonstrates intelligent path planning, real-time search visualization, virtual LiDAR rangefinding, dynamic obstacle avoidance, and algorithmic benchmarking.**
 
-🌐 **Live Interactive 3D Web Demo:** **[https://garvindsamy55-commits.github.io/Intelligent-Maze-Solving-Robot-Using-AI/](https://garvindsamy55-commits.github.io/Intelligent-Maze-Solving-Robot-Using-AI/)**
+🌐 **Live Interactive 3D Web Demo:** **[https://intel-sepia.vercel.app/](https://intel-sepia.vercel.app/)**
 
 ---
 
