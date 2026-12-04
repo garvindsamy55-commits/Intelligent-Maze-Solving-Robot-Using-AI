@@ -11,6 +11,27 @@
 
 ---
 
+## Screenshots & Video Demo
+
+### Video Walkthrough
+<video src="assets/media/demo_video.mp4" controls width="100%"></video>
+
+> If the video player does not render in your browser, [watch or download `demo_video.mp4` directly](assets/media/demo_video.mp4).
+
+### 1. 3D Autonomous Robotics Lab (Orbit View)
+<img src="assets/media/screenshot_1_3d_maze.jpg" alt="3D Autonomous Robotics Lab" width="100%" />
+
+### 2. Depth-First Search (DFS) Navigation — Top-Down View
+<img src="assets/media/screenshot_2_dfs_topdown.jpg" alt="DFS Top-Down Navigation" width="100%" />
+
+### 3. A* Search Optimal Pathfinding & Explored Nodes
+<img src="assets/media/screenshot_3_astar_path.jpg" alt="A* Search Optimal Pathfinding" width="100%" />
+
+### 4. Dynamic Obstacle Placement & Adaptive Replanning
+<img src="assets/media/screenshot_4_dynamic_obstacles.jpg" alt="Dynamic Obstacle Placement" width="100%" />
+
+---
+
 ## 1. Project Overview
 
 The **Intelligent Maze-Solving Robot** is a 3D autonomous robotics simulation that navigates through randomly generated mazes, detects obstacles, calculates optimal paths, and reaches targets without human intervention.
