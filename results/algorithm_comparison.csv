@@ -1,0 +1,4 @@
+algorithm,execution_time_ms,visited_nodes,path_length,path_cost,success,status
+BFS,0.105,118,101,100.0,True,Success
+DFS,0.085,115,101,100.0,True,Success
+A*,0.132,117,101,100.0,True,Success

@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intelligent Maze-Solving Robot Using AI - 3D Autonomous Simulation</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- Three.js and OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0a0f1a;
+      --panel-bg: rgba(14, 22, 36, 0.92);
+      --panel-header: #152238;
+      --panel-border: #1f3654;
+      --accent-blue: #00d9ff;
+      --neon-cyan: #38bdf8;
+      --robot-orange: #f97316;
+      --text-main: #f0f5fa;
+      --text-muted: #94a6bf;
+      --green-start: #10b981;
+      --red-goal: #ef4444;
+      --yellow-path: #fbbf24;
+      --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* 3D Canvas */
+    #canvas-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* UI Overlay */
+    .ui-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Header Bar */
+    header {
+      width: 100%;
+      height: 64px;
+      background: linear-gradient(180deg, rgba(10, 15, 26, 0.98) 0%, rgba(18, 28, 46, 0.88) 100%);
+      border-bottom: 2px solid var(--accent-blue);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      box-shadow: 0 4px 20px rgba(0, 217, 255, 0.15);
+    }
+
+    .header-title-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+      text-shadow: 0 0 12px rgba(0, 217, 255, 0.5);
+    }
+
+    .header-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.8px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .header-status-group {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .status-badge {
+      padding: 6px 14px;
+      background: var(--panel-header);
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue);
+      animation: pulse-dot 1.8s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* Main Container with Left & Right Floating HUD Cards */
+    .hud-main {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      padding: 16px 24px;
+      position: relative;
+    }
+
+    .hud-sidebar {
+      width: 320px;
+      max-height: calc(100vh - 96px);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .hud-sidebar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .hud-sidebar::-webkit-scrollbar-thumb {
+      background: var(--panel-border);
+      border-radius: 4px;
+    }
+
+    /* Section Headers */
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid rgba(0, 217, 255, 0.25);
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+
+    /* Button Grids */
+    .btn-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    /* Standard Interactive Buttons */
+    .btn {
+      background: var(--panel-header);
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn:hover {
+      background: #1f3454;
+      border-color: var(--accent-blue);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(0, 217, 255, 0.3);
+    }
+
+    .btn.active {
+      background: var(--accent-blue);
+      color: #06111e;
+      border-color: var(--accent-blue);
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(0, 217, 255, 0.5);
+    }
+
+    .btn-primary {
+      background: #0f4c75;
+      border-color: #3282b8;
+    }
+
+    .btn-success {
+      background: #1b5e20;
+      border-color: #4caf50;
+    }
+    .btn-success:hover {
+      background: #2e7d32;
+      border-color: #81c784;
+      box-shadow: 0 0 12px rgba(76, 175, 80, 0.5);
+    }
+
+    .btn-warning {
+      background: #b45309;
+      border-color: #f59e0b;
+    }
+
+    .btn-danger {
+      background: #7f1d1d;
+      border-color: #ef4444;
+    }
+
+    .btn-purple {
+      background: #581c87;
+      border-color: #a855f7;
+    }
+    .btn-purple:hover {
+      background: #6b21a8;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.4);
+    }
+
+    /* Telemetry Data Rows */
+    .data-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .data-label {
+      color: var(--text-muted);
+    }
+
+    .data-value {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .data-value.highlight {
+      color: var(--accent-blue);
+    }
+
+    /* Sensor Status Card */
+    .sensor-card {
+      background: rgba(10, 16, 26, 0.7);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sensor-status-badge {
+      padding: 4px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      text-align: center;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid var(--green-start);
+      color: #34d399;
+    }
+
+    .sensor-status-badge.caution {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: #f59e0b;
+      color: #fbbf24;
+    }
+
+    .sensor-status-badge.blocked {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: #ef4444;
+      color: #f87171;
+    }
+
+    /* Event Log List */
+    .event-log-container {
+      background: rgba(8, 13, 22, 0.7);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 8px;
+      height: 110px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-item {
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+    .log-item .log-time {
+      color: var(--accent-blue);
+      margin-right: 4px;
+    }
+    .log-item.warn {
+      color: #fbbf24;
+    }
+    .log-item.danger {
+      color: #f87171;
+    }
+    .log-item.success {
+      color: #34d399;
+    }
+
+    /* Modal Dialog */
+    .modal-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(6, 10, 18, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-card {
+      width: 820px;
+      max-width: 95vw;
+      background: var(--panel-bg);
+      border: 2px solid var(--accent-blue);
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 0 35px rgba(0, 217, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    table.compare-table th, table.compare-table td {
+      border: 1px solid var(--panel-border);
+      padding: 10px 14px;
+      text-align: left;
+    }
+
+    table.compare-table th {
+      background: var(--panel-header);
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    table.compare-table tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .chart-container {
+      width: 100%;
+      height: 240px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .chart-container img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    /* Help Pill at Bottom */
+    .controls-help-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(14, 22, 36, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 6px 18px;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- UI HUD Layer -->
+  <div class="ui-layer">
+    <!-- Header -->
+    <header class="interactive">
+      <div class="header-title-box">
+        <div class="header-title">INTELLIGENT MAZE-SOLVING ROBOT</div>
+        <div class="header-subtitle">AI-POWERED AUTONOMOUS VEHICLE LAB SIMULATION</div>
+      </div>
+      <div class="header-status-group">
+        <div class="status-badge" id="badge-status">
+          <div class="status-dot"></div>
+          <span>STATUS: IDLE</span>
+        </div>
+        <div class="status-badge" style="color: var(--accent-blue);">
+          <span id="badge-algo">ALGO: A* SEARCH</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Sidebars -->
+    <div class="hud-main">
+      <!-- Left Controls Panel -->
+      <div class="hud-sidebar interactive">
+        <!-- Maze Generation -->
+        <div>
+          <div class="section-title">Maze Configuration</div>
+          <div class="btn-grid-4" id="diff-btns">
+            <button class="btn" onclick="setDifficulty('Easy')">Easy</button>
+            <button class="btn active" onclick="setDifficulty('Medium')">Med</button>
+            <button class="btn" onclick="setDifficulty('Hard')">Hard</button>
+            <button class="btn" onclick="setDifficulty('Expert')">Exp</button>
+          </div>
+          <button class="btn btn-primary" style="width: 100%; margin-top: 6px;" onclick="generateMaze()">GENERATE NEW MAZE</button>
+        </div>
+
+        <!-- AI Algorithm Selection -->
+        <div>
+          <div class="section-title">AI Search Algorithm</div>
+          <div class="btn-grid-3" id="algo-btns">
+            <button class="btn" onclick="setAlgorithm('BFS')">BFS</button>
+            <button class="btn" onclick="setAlgorithm('DFS')">DFS</button>
+            <button class="btn active" onclick="setAlgorithm('A*')">A* Search</button>
+          </div>
+        </div>
+
+        <!-- Simulation Execution Controls -->
+        <div>
+          <div class="section-title">Simulation Execution</div>
+          <div class="btn-grid-2">
+            <button class="btn btn-primary" onclick="visualizeSearch()">VISUALIZE SEARCH</button>
+            <button class="btn btn-success" onclick="startRobot()">START ROBOT</button>
+          </div>
+          <div class="btn-grid-2" style="margin-top: 6px;">
+            <button class="btn" id="btn-pause" onclick="togglePauseResume()">PAUSE</button>
+            <button class="btn btn-danger" onclick="resetSimulation()">RESET</button>
+          </div>
+        </div>
+
+        <!-- Simulation Speed -->
+        <div>
+          <div class="section-title">Simulation Speed</div>
+          <div class="btn-grid-3" id="speed-btns">
+            <button class="btn" onclick="setSpeed('Slow')">Slow</button>
+            <button class="btn active" onclick="setSpeed('Normal')">Normal</button>
+            <button class="btn" onclick="setSpeed('Fast')">Fast</button>
+          </div>
+        </div>
+
+        <!-- Advanced Tools -->
+        <div>
+          <div class="section-title">Robotics & Benchmarks</div>
+          <button class="btn btn-purple" style="width: 100%;" onclick="runBenchmark()">COMPARE ALL 3 ALGORITHMS</button>
+          <button class="btn" id="btn-obstacle-mode" style="width: 100%; margin-top: 6px;" onclick="toggleObstacleMode()">
+            DYNAMIC OBSTACLE: OFF (CLICK)
+          </button>
+        </div>
+
+        <!-- Camera Perspective -->
+        <div>
+          <div class="section-title">Camera Perspective</div>
+          <div class="btn-grid-3" id="cam-btns">
+            <button class="btn active" onclick="setCameraView('ORBIT')">3D Orbit</button>
+            <button class="btn" onclick="setCameraView('TOP_DOWN')">Top-Down</button>
+            <button class="btn" onclick="setCameraView('FOLLOW')">Follow Bot</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Telemetry & Metrics Panel -->
+      <div class="hud-sidebar interactive">
+        <!-- Robot Telemetry -->
+        <div>
+          <div class="section-title">Live Robot Telemetry</div>
+          <div class="data-row"><span class="data-label">Grid Position:</span><span class="data-value highlight" id="tele-pos">(1, 1)</span></div>
+          <div class="data-row"><span class="data-label">Heading Direction:</span><span class="data-value" id="tele-heading">SOUTH</span></div>
+          <div class="data-row"><span class="data-label">Distance to Goal:</span><span class="data-value" id="tele-dist-goal">-- units</span></div>
+          <div class="data-row"><span class="data-label">Cells Travelled:</span><span class="data-value" id="tele-cells-travelled">0</span></div>
+        </div>
+
+        <!-- Forward Sensor Card -->
+        <div class="sensor-card">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; font-weight: 700; color: var(--accent-blue);">FORWARD RANGEFINDER</span>
+            <span id="sensor-dist-val" style="font-size: 11px; font-family: 'JetBrains Mono';">Dist: 4.0 u</span>
+          </div>
+          <div class="sensor-status-badge" id="sensor-status-badge">SENSOR STATUS: CLEAR</div>
+        </div>
+
+        <!-- Search Performance Metrics -->
+        <div>
+          <div class="section-title">Search Performance</div>
+          <div class="data-row"><span class="data-label">Execution Time:</span><span class="data-value highlight" id="metric-time">-- ms</span></div>
+          <div class="data-row"><span class="data-label">Visited Nodes:</span><span class="data-value" id="metric-nodes">0</span></div>
+          <div class="data-row"><span class="data-label">Final Path Length:</span><span class="data-value" id="metric-length">-- steps</span></div>
+        </div>
+
+        <!-- Algorithm Characteristics Card -->
+        <div>
+          <div class="section-title">Algorithm Details</div>
+          <div style="font-size: 11px; color: var(--accent-blue); font-weight: 700;" id="algo-name">A* Search Algorithm</div>
+          <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;" id="algo-ds">Data Structure: Min-Priority Queue</div>
+          <div style="font-size: 10.5px; color: #34d399; margin-top: 2px;" id="algo-opt">Shortest Path: YES (Optimal)</div>
+          <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;" id="algo-comp">Complexity: O(E log V)</div>
+        </div>
+
+        <!-- Simulation Event Log -->
+        <div>
+          <div class="section-title">Simulation Event Log</div>
+          <div class="event-log-container" id="event-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Guide -->
+    <div class="controls-help-pill interactive">
+      Right-Click + Drag: Orbit Camera | Scroll: Zoom | Click Maze Tile: Add Dynamic Obstacle (in Obstacle Mode)
+    </div>
+  </div>
+
+  <!-- Comparison Benchmark Modal -->
+  <div class="modal-overlay" id="compare-modal">
+    <div class="modal-card interactive">
+      <div class="modal-header">
+        <div class="modal-title">AI Search Algorithms Performance Benchmark</div>
+        <button class="btn btn-danger" style="padding: 4px 10px;" onclick="closeBenchmark()">X</button>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Algorithm</th>
+            <th>Execution Time (ms)</th>
+            <th>Visited Nodes</th>
+            <th>Path Length (Steps)</th>
+            <th>Optimality</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="compare-tbody">
+          <!-- Populated dynamically -->
+        </tbody>
+      </table>
+
+      <div class="chart-container" id="chart-view">
+        <img id="chart-img" src="" alt="Algorithm Benchmark Chart">
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+        <span style="font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono';">
+          * A* explores fewer nodes than BFS while guaranteeing optimal shortest path. DFS explores deep dead ends.
+        </span>
+        <div style="display: flex; gap: 8px;">
+          <a class="btn btn-primary" href="/api/csv" download="algorithm_comparison.csv">DOWNLOAD CSV METRICS</a>
+          <button class="btn btn-primary" onclick="closeBenchmark()">CLOSE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Robotics Simulation & UI Engine -->
+  <script>
+    // ========================================================
+    // APPLICATION STATE
+    // ========================================================
+    const state = {
+      difficulty: 'Medium',
+      algorithm: 'A*',
+      speed: 'Normal',
+      cameraMode: 'ORBIT',
+      isObstacleMode: false,
+      isPaused: false,
+      
+      // Speed settings
+      speeds: {
+        'Slow': { searchDelay: 50, stepDuration: 0.35 },
+        'Normal': { searchDelay: 15, stepDuration: 0.16 },
+        'Fast': { searchDelay: 3, stepDuration: 0.06 }
+      },
+
+      // Maze Data
+      maze: null,
+      dynamicObstacles: new Set(),
+      
+      // Search Data
+      plannedPath: [],
+      visitedOrder: [],
+      isSearching: false,
+      isNavigating: false,
+      
+      // Robot State
+      robotPos: [1, 1],
+      facingDir: [0, 1],
+      cellsTravelled: 0,
+      pathIndex: 0
+    };
+
+    const ALGO_METADATA = {
+      'BFS': {
+        name: 'Breadth-First Search (BFS)',
+        ds: 'FIFO Queue (collections.deque)',
+        opt: 'Shortest Path: YES (Guaranteed)',
+        comp: 'Complexity: O(V + E) | Space: O(V)'
+      },
+      'DFS': {
+        name: 'Depth-First Search (DFS)',
+        ds: 'LIFO Stack (List / Recursive)',
+        opt: 'Shortest Path: NO (Suboptimal detours)',
+        comp: 'Complexity: O(V + E) | Space: O(Depth)'
+      },
+      'A*': {
+        name: 'A* Search Algorithm',
+        ds: 'Min-Priority Queue (Min-Heap)',
+        opt: 'Shortest Path: YES (Optimal via Manhattan)',
+        comp: 'Complexity: O(E log V) | Space: O(V)'
+      }
+    };
+
+    // ========================================================
+    // THREE.JS 3D SCENE SETUP
+    // ========================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0f1a);
+    scene.fog = new THREE.FogExp2(0x0a0f1a, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0x708090, 0.85);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(20, 40, 20);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // Groups
+    const mazeGroup = new THREE.Group();
+    const floorTilesGroup = new THREE.Group();
+    const exploredGroup = new THREE.Group();
+    const pathGroup = new THREE.Group();
+    const obstacleGroup = new THREE.Group();
+    scene.add(mazeGroup);
+    scene.add(floorTilesGroup);
+    scene.add(exploredGroup);
+    scene.add(pathGroup);
+    scene.add(obstacleGroup);
+
+    // Robot 3D Hierarchy
+    const robot = new THREE.Group();
+    build3DRobot(robot);
+    scene.add(robot);
+
+    // Beacons
+    let startBeacon = null;
+    let goalBeacon = null;
+    let scanMarker = null;
+
+    // Laser Sensor Beam
+    const laserGeo = new THREE.BoxGeometry(0.04, 0.04, 1.0);
+    const laserMat = new THREE.MeshBasicMaterial({ color: 0x00d9ff, transparent: true, opacity: 0.65 });
+    const laserBeam = new THREE.Mesh(laserGeo, laserMat);
+    laserBeam.position.set(0, 0.22, 0.5);
+    robot.add(laserBeam);
+
+    // Raycaster for clicking 3D tiles
+    const raycaster = new THREE.Raycaster();
+    const mouseVec = new THREE.Vector2();
+
+    // ========================================================
+    // BUILD 3D PROCEDURAL ROBOT
+    // ========================================================
+    function build3DRobot(group) {
+      // Main Chassis
+      const bodyGeo = new THREE.BoxGeometry(0.74, 0.22, 0.82);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.4, roughness: 0.3 });
+      const chassis = new THREE.Mesh(bodyGeo, bodyMat);
+      chassis.position.y = 0.16;
+      group.add(chassis);
+
+      // Electronics Upper Bay
+      const topGeo = new THREE.BoxGeometry(0.56, 0.14, 0.62);
+      const topMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.6, roughness: 0.4 });
+      const topBay = new THREE.Mesh(topGeo, topMat);
+      topBay.position.set(0, 0.32, -0.04);
+      group.add(topBay);
+
+      // 4 Wheels
+      const wheelGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.09, 16);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
+      const hubMat = new THREE.MeshStandardMaterial({ color: 0x00d9ff });
+
+      const wPos = [
+        [-0.39, 0.14, 0.24],
+        [0.39, 0.14, 0.24],
+        [-0.39, 0.14, -0.24],
+        [0.39, 0.14, -0.24]
+      ];
+      group.wheels = [];
+      wPos.forEach(p => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(...p);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 12), hubMat);
+        w.add(hub);
+        group.add(w);
+        group.wheels.push(w);
+      });
+
+      // Front Sensor Array Eyes
+      const eyeGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.08, 12);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x00d9ff });
+      const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+      eyeL.rotation.x = Math.PI / 2;
+      eyeL.position.set(-0.11, 0.22, 0.44);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.11;
+      group.add(eyeL);
+      group.add(eyeR);
+
+      // Top Rotating LiDAR Puck
+      const lidarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.08, 16), topMat);
+      lidarBase.position.set(0, 0.42, 0);
+      group.add(lidarBase);
+
+      const lidarPuck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 16), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+      lidarPuck.position.set(0, 0.48, 0);
+      group.add(lidarPuck);
+      group.lidarPuck = lidarPuck;
+
+      // Direction Arrow on Roof
+      const arrowGeo = new THREE.ConeGeometry(0.12, 0.25, 3);
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0x00d9ff });
+      const arrow = new THREE.Mesh(arrowGeo, arrowMat);
+      arrow.rotation.x = Math.PI / 2;
+      arrow.position.set(0, 0.40, 0.15);
+      group.add(arrow);
+
+      // 4 Corner LEDs
+      const ledGeo = new THREE.BoxGeometry(0.06, 0.06, 0.06);
+      group.leds = [];
+      [[-0.32, 0.26, 0.36], [0.32, 0.26, 0.36], [-0.32, 0.26, -0.36], [0.32, 0.26, -0.36]].forEach(pos => {
+        const led = new THREE.Mesh(ledGeo, new THREE.MeshBasicMaterial({ color: 0x00d9ff }));
+        led.position.set(...pos);
+        group.add(led);
+        group.leds.push(led);
+      });
+    }
+
+    // ========================================================
+    // MAZE RENDERING IN THREE.JS
+    // ========================================================
+    function render3DMaze() {
+      // Clear previous meshes
+      while (mazeGroup.children.length) mazeGroup.remove(mazeGroup.children[0]);
+      while (floorTilesGroup.children.length) floorTilesGroup.remove(floorTilesGroup.children[0]);
+      clearSearchVisuals();
+      clearObstaclesVisuals();
+
+      if (!state.maze) return;
+
+      const w = state.maze.width;
+      const h = state.maze.height;
+      const offX = (w - 1) / 2;
+      const offZ = (h - 1) / 2;
+
+      // Platform Base
+      const platGeo = new THREE.BoxGeometry(w + 3, 0.2, h + 3);
+      const platMat = new THREE.MeshStandardMaterial({ color: 0x070c16, roughness: 0.9 });
+      const platform = new THREE.Mesh(platGeo, platMat);
+      platform.position.set(0, -0.15, 0);
+      mazeGroup.add(platform);
+
+      // Wall and Floor materials
+      const wallGeo = new THREE.BoxGeometry(0.96, 1.0, 0.96);
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x2b3442, metalness: 0.2, roughness: 0.6 });
+      const wallRimGeo = new THREE.BoxGeometry(1.02, 0.08, 1.02);
+      const wallRimMat = new THREE.MeshStandardMaterial({ color: 0x152238 });
+
+      const floorGeo = new THREE.BoxGeometry(0.94, 0.06, 0.94);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x111722, roughness: 0.9 });
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const wx = x - offX;
+          const wz = y - offZ;
+
+          if (state.maze.grid[y][x] === 1) {
+            // Wall block
+            const wall = new THREE.Mesh(wallGeo, wallMat);
+            wall.position.set(wx, 0.5, wz);
+            const rim = new THREE.Mesh(wallRimGeo, wallRimMat);
+            rim.position.set(0, 0.48, 0);
+            wall.add(rim);
+            mazeGroup.add(wall);
+          } else {
+            // Floor tile (Interactive)
+            const tile = new THREE.Mesh(floorGeo, floorMat);
+            tile.position.set(wx, 0.0, wz);
+            tile.userData = { gx: x, gy: y };
+            floorTilesGroup.add(tile);
+          }
+        }
+      }
+
+      // Start & Goal Beacons
+      buildBeacons(state.maze.start, state.maze.goal, offX, offZ);
+
+      // Position Robot at Start
+      setRobotPosInstant(state.maze.start[0], state.maze.start[1], [0, 1]);
+
+      // Adjust Camera Distance
+      const maxDim = Math.max(w, h);
+      camera.position.set(0, maxDim * 1.25 + 5, maxDim * 1.1);
+      camera.lookAt(0, 0, 0);
+      controls.target.set(0, 0, 0);
+    }
+
+    function buildBeacons(start, goal, offX, offZ) {
+      if (startBeacon) scene.remove(startBeacon);
+      if (goalBeacon) scene.remove(goalBeacon);
+
+      // Start Beacon (Emerald Green)
+      startBeacon = new THREE.Group();
+      const sPad = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.92), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
+      sPad.position.set(start[0] - offX, 0.04, start[1] - offZ);
+      const sBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 10, 16), new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.35 }));
+      sBeam.position.set(0, 5, 0);
+      sPad.add(sBeam);
+      startBeacon.add(sPad);
+      scene.add(startBeacon);
+
+      // Goal Beacon (Vivid Red Target)
+      goalBeacon = new THREE.Group();
+      const gPad = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.92), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      gPad.position.set(goal[0] - offX, 0.04, goal[1] - offZ);
+      const gBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 10, 16), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.35 }));
+      gBeam.position.set(0, 5, 0);
+      gPad.add(gBeam);
+      goalBeacon.add(gPad);
+      scene.add(goalBeacon);
+
+      // Scan Pulse Marker
+      if (!scanMarker) {
+        scanMarker = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.12, 0.88), new THREE.MeshBasicMaterial({ color: 0x00d9ff }));
+        scene.add(scanMarker);
+      }
+      scanMarker.position.set(0, -10, 0);
+    }
+
+    function clearSearchVisuals() {
+      while (exploredGroup.children.length) exploredGroup.remove(exploredGroup.children[0]);
+      while (pathGroup.children.length) pathGroup.remove(pathGroup.children[0]);
+      if (scanMarker) scanMarker.position.set(0, -10, 0);
+    }
+
+    function clearObstaclesVisuals() {
+      while (obstacleGroup.children.length) obstacleGroup.remove(obstacleGroup.children[0]);
+      state.dynamicObstacles.clear();
+    }
+
+    function setRobotPosInstant(gx, gy, facing) {
+      if (!state.maze) return;
+      const offX = (state.maze.width - 1) / 2;
+      const offZ = (state.maze.height - 1) / 2;
+      state.robotPos = [gx, gy];
+      robot.position.set(gx - offX, 0, gy - offZ);
+
+      if (facing) {
+        state.facingDir = facing;
+        updateRobotAngle(facing);
+      }
+      updateTelemetryHUD();
+    }
+
+    function updateRobotAngle(dir) {
+      let angle = 0;
+      if (dir[0] === 0 && dir[1] === -1) angle = Math.PI;       // North (-Z)
+      else if (dir[0] === 1 && dir[1] === 0) angle = Math.PI / 2;  // East (+X)
+      else if (dir[0] === 0 && dir[1] === 1) angle = 0;           // South (+Z)
+      else if (dir[0] === -1 && dir[1] === 0) angle = -Math.PI / 2; // West (-X)
+      robot.rotation.y = angle;
+    }
+
+    // ========================================================
+    // CLIENT-SIDE FALLBACK ENGINE (FOR STATIC / GITHUB PAGES)
+    // ========================================================
+    const LOCAL_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const LOCAL_PRESETS = {
+      'Easy': { width: 11, height: 11 },
+      'Medium': { width: 19, height: 19 },
+      'Hard': { width: 27, height: 27 },
+      'Expert': { width: 35, height: 35 }
+    };
+
+    function localCountPaths(grid, w, h, start, goal, limit = 3) {
+      let count = 0;
+      const visited = new Set([`${start[0]},${start[1]}`]);
+      function dfs(cx, cy) {
+        if (count >= limit) return;
+        if (cx === goal[0] && cy === goal[1]) { count++; return; }
+        for (const [dx, dy] of LOCAL_DIRS) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx >= 0 && nx < w && ny >= 0 && ny < h && grid[ny][nx] === 0) {
+            const key = `${nx},${ny}`;
+            if (!visited.has(key)) {
+              visited.add(key);
+              dfs(nx, ny);
+              visited.delete(key);
+            }
+          }
+        }
+      }
+      dfs(start[0], start[1]);
+      return count;
+    }
+
+    function localGenerateMaze(difficulty) {
+      const preset = LOCAL_PRESETS[difficulty] || LOCAL_PRESETS['Medium'];
+      const w = preset.width, h = preset.height;
+      const grid = Array.from({ length: h }, () => Array(w).fill(1));
+      const start = [1, 1], goal = [w - 2, h - 2];
+      const stack = [start];
+      grid[start[1]][start[0]] = 0;
+      const visited = new Set([`${start[0]},${start[1]}`]);
+      while (stack.length > 0) {
+        const [cx, cy] = stack[stack.length - 1];
+        const neighbors = [];
+        for (const [dx, dy] of LOCAL_DIRS) {
+          const nx = cx + dx * 2, ny = cy + dy * 2;
+          if (nx >= 1 && nx < w - 1 && ny >= 1 && ny < h - 1 && !visited.has(`${nx},${ny}`)) {
+            neighbors.push([nx, ny, cx + dx, cy + dy]);
+          }
+        }
+        if (neighbors.length > 0) {
+          const [nx, ny, wx, wy] = neighbors[Math.floor(Math.random() * neighbors.length)];
+          grid[wy][wx] = 0;
+          grid[ny][nx] = 0;
+          visited.add(`${nx},${ny}`);
+          stack.push([nx, ny]);
+        } else {
+          stack.pop();
+        }
+      }
+      grid[goal[1]][goal[0]] = 0;
+      if (localCountPaths(grid, w, h, start, goal, 3) < 2) {
+        const candidates = [];
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            if (grid[y][x] === 1) {
+              for (const [dx, dy] of [[1, 0], [0, 1]]) {
+                const c1x = x - dx, c1y = y - dy, c2x = x + dx, c2y = y + dy;
+                if (c1x >= 0 && c1x < w && c1y >= 0 && c1y < h && c2x >= 0 && c2x < w && c2y >= 0 && c2y < h) {
+                  if (grid[c1y][c1x] === 0 && grid[c2y][c2x] === 0) {
+                    grid[y][x] = 0;
+                    const c = localCountPaths(grid, w, h, start, goal, 3);
+                    grid[y][x] = 1;
+                    if (c === 2) { candidates.push([x, y]); break; }
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (candidates.length > 0) {
+          const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+          grid[chosen[1]][chosen[0]] = 0;
+        }
+      }
+      let walkable = 0, walls = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) grid[y][x] === 0 ? walkable++ : walls++;
+      return { width: w, height: h, difficulty, grid, start, goal, total_cells: w * h, walkable_cells: walkable, wall_cells: walls };
+    }
+
+    function localReconstructPath(parent, start, goal) {
+      const path = [];
+      let curr = `${goal[0]},${goal[1]}`;
+      const startKey = `${start[0]},${start[1]}`;
+      while (curr) {
+        path.push(curr.split(',').map(Number));
+        if (curr === startKey) break;
+        curr = parent[curr];
+      }
+      path.reverse();
+      return (path.length > 0 && path[0][0] === start[0] && path[0][1] === start[1]) ? path : [];
+    }
+
+    function localSolve(grid, start, goal, algorithm) {
+      const t0 = performance.now();
+      const h = grid.length, w = grid[0].length;
+      const visitedOrder = [], parent = {};
+      parent[`${start[0]},${start[1]}`] = null;
+      let found = false;
+
+      if (algorithm === 'BFS') {
+        const queue = [start], visited = new Set([`${start[0]},${start[1]}`]);
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          visitedOrder.push(curr);
+          if (curr[0] === goal[0] && curr[1] === goal[1]) { found = true; break; }
+          for (const [dx, dy] of LOCAL_DIRS) {
+            const nx = curr[0] + dx, ny = curr[1] + dy, key = `${nx},${ny}`;
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h && grid[ny][nx] === 0 && !visited.has(key)) {
+              visited.add(key); parent[key] = `${curr[0]},${curr[1]}`; queue.push([nx, ny]);
+            }
+          }
+        }
+      } else if (algorithm === 'DFS') {
+        const stack = [start], visited = new Set([`${start[0]},${start[1]}`]);
+        while (stack.length > 0) {
+          const curr = stack.pop();
+          visitedOrder.push(curr);
+          if (curr[0] === goal[0] && curr[1] === goal[1]) { found = true; break; }
+          for (let i = LOCAL_DIRS.length - 1; i >= 0; i--) {
+            const [dx, dy] = LOCAL_DIRS[i];
+            const nx = curr[0] + dx, ny = curr[1] + dy, key = `${nx},${ny}`;
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h && grid[ny][nx] === 0 && !visited.has(key)) {
+              visited.add(key); parent[key] = `${curr[0]},${curr[1]}`; stack.push([nx, ny]);
+            }
+          }
+        }
+      } else {
+        const manhattan = (p1, p2) => Math.abs(p1[0] - p2[0]) + Math.abs(p1[1] - p2[1]);
+        const openSet = [{ node: start, f: manhattan(start, goal), g: 0 }];
+        const gScore = { [`${start[0]},${start[1]}`]: 0 }, closedSet = new Set();
+        while (openSet.length > 0) {
+          openSet.sort((a, b) => a.f - b.f);
+          const { node: curr, g: currG } = openSet.shift();
+          const currKey = `${curr[0]},${curr[1]}`;
+          if (closedSet.has(currKey)) continue;
+          closedSet.add(currKey);
+          visitedOrder.push(curr);
+          if (curr[0] === goal[0] && curr[1] === goal[1]) { found = true; break; }
+          for (const [dx, dy] of LOCAL_DIRS) {
+            const nx = curr[0] + dx, ny = curr[1] + dy, nKey = `${nx},${ny}`;
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h && grid[ny][nx] === 0) {
+              const tentativeG = currG + 1.0;
+              if (!(nKey in gScore) || tentativeG < gScore[nKey]) {
+                gScore[nKey] = tentativeG;
+                parent[nKey] = currKey;
+                openSet.push({ node: [nx, ny], f: tentativeG + manhattan([nx, ny], goal), g: tentativeG });
+              }
+            }
+          }
+        }
+      }
+      const elapsed = Math.round((performance.now() - t0) * 1000) / 1000;
+      const finalPath = found ? localReconstructPath(parent, start, goal) : [];
+      return {
+        algorithm, success: found, path: finalPath, visited_order: visitedOrder,
+        execution_time_ms: elapsed, visited_nodes_count: visitedOrder.length,
+        path_length: finalPath.length, path_cost: Math.max(0, finalPath.length - 1)
+      };
+    }
+
+    function localBuildSVGChart(results) {
+      const maxTime = Math.max(...results.map(r => r.execution_time_ms), 0.1);
+      const maxNodes = Math.max(...results.map(r => r.visited_nodes), 1);
+      const maxLen = Math.max(...results.map(r => r.path_length), 1);
+      const colors = ['#3b82f6', '#f97316', '#00d9ff'];
+      let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="220" viewBox="0 0 760 220" style="background:#0a0f1a; font-family:'JetBrains Mono',monospace;">
+        <text x="380" y="22" fill="#00d9ff" font-size="13" font-weight="bold" text-anchor="middle">Algorithm Performance Comparison (BFS vs DFS vs A*)</text>
+        <rect x="20" y="35" width="225" height="175" fill="#121a29" stroke="#1f3654" rx="4"/>
+        <text x="132" y="52" fill="#94a6bf" font-size="11" font-weight="bold" text-anchor="middle">Execution Time (ms)</text>
+        <rect x="265" y="35" width="225" height="175" fill="#121a29" stroke="#1f3654" rx="4"/>
+        <text x="377" y="52" fill="#94a6bf" font-size="11" font-weight="bold" text-anchor="middle">Visited Nodes (Explored)</text>
+        <rect x="510" y="35" width="225" height="175" fill="#121a29" stroke="#1f3654" rx="4"/>
+        <text x="622" y="52" fill="#94a6bf" font-size="11" font-weight="bold" text-anchor="middle">Final Path Length (Steps)</text>`;
+      results.forEach((r, i) => {
+        const x1 = 45 + i * 65, h1 = Math.max(6, (r.execution_time_ms / maxTime) * 110), y1 = 180 - h1;
+        svg += `<rect x="${x1}" y="${y1}" width="42" height="${h1}" fill="${colors[i]}" rx="2"/><text x="${x1 + 21}" y="${y1 - 5}" fill="#f0f5fa" font-size="9.5" font-weight="bold" text-anchor="middle">${r.execution_time_ms}ms</text><text x="${x1 + 21}" y="196" fill="#94a6bf" font-size="10" font-weight="bold" text-anchor="middle">${r.algorithm}</text>`;
+        const x2 = 290 + i * 65, h2 = Math.max(6, (r.visited_nodes / maxNodes) * 110), y2 = 180 - h2;
+        svg += `<rect x="${x2}" y="${y2}" width="42" height="${h2}" fill="${colors[i]}" rx="2"/><text x="${x2 + 21}" y="${y2 - 5}" fill="#f0f5fa" font-size="9.5" font-weight="bold" text-anchor="middle">${r.visited_nodes}</text><text x="${x2 + 21}" y="196" fill="#94a6bf" font-size="10" font-weight="bold" text-anchor="middle">${r.algorithm}</text>`;
+        const x3 = 535 + i * 65, h3 = Math.max(6, (r.path_length / maxLen) * 110), y3 = 180 - h3;
+        svg += `<rect x="${x3}" y="${y3}" width="42" height="${h3}" fill="${colors[i]}" rx="2"/><text x="${x3 + 21}" y="${y3 - 5}" fill="#f0f5fa" font-size="9.5" font-weight="bold" text-anchor="middle">${r.path_length}</text><text x="${x3 + 21}" y="196" fill="#94a6bf" font-size="10" font-weight="bold" text-anchor="middle">${r.algorithm}</text>`;
+      });
+      svg += '</svg>';
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // ========================================================
+    // API CALLS (GENERATE, SOLVE, BENCHMARK)
+    // ========================================================
+    async function generateMaze() {
+      addLog(`Generating ${state.difficulty} maze...`);
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ difficulty: state.difficulty })
+        });
+        if (!res.ok) throw new Error('Backend unavailable');
+        state.maze = await res.json();
+      } catch (err) {
+        state.maze = localGenerateMaze(state.difficulty);
+      }
+      state.plannedPath = [];
+      state.cellsTravelled = 0;
+      state.pathIndex = 0;
+      state.isSearching = false;
+      state.isNavigating = false;
+
+      render3DMaze();
+      setStatus('IDLE');
+      addLog(`Maze created: ${state.maze.width}x${state.maze.height} | Walkable: ${state.maze.walkable_cells} cells`, 'success');
+    }
+
+    async function solveCurrentMaze() {
+      if (!state.maze) return null;
+      try {
+        const res = await fetch('/api/solve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            grid: state.maze.grid,
+            start: state.robotPos,
+            goal: state.maze.goal,
+            algorithm: state.algorithm
+          })
+        });
+        if (!res.ok) throw new Error('Backend unavailable');
+        return await res.json();
+      } catch (err) {
+        return localSolve(state.maze.grid, state.robotPos, state.maze.goal, state.algorithm);
+      }
+    }
+
+    // ========================================================
+    // VISUALIZE SEARCH (STEP-BY-STEP GENERATOR ANIMATION)
+    // ========================================================
+    let searchAnimTimer = null;
+    async function visualizeSearch() {
+      if (!state.maze) return;
+      clearSearchVisuals();
+      setRobotPosInstant(state.maze.start[0], state.maze.start[1], [0, 1]);
+      setStatus('SEARCHING');
+      addLog(`Starting real-time ${state.algorithm} exploration...`);
+
+      const solution = await solveCurrentMaze();
+      if (!solution || !solution.success) {
+        setStatus('BLOCKED');
+        addLog('No valid path exists to destination!', 'danger');
+        return;
+      }
+
+      state.isSearching = true;
+      const offX = (state.maze.width - 1) / 2;
+      const offZ = (state.maze.height - 1) / 2;
+      const visited = solution.visited_order;
+      const delay = state.speeds[state.speed].searchDelay;
+
+      let idx = 0;
+      const batch = state.speed === 'Fast' ? 6 : (state.speed === 'Normal' ? 2 : 1);
+
+      function stepSearch() {
+        if (!state.isSearching) return;
+
+        for (let b = 0; b < batch && idx < visited.length; b++, idx++) {
+          const pt = visited[idx];
+          // Blue Explored Tile
+          const eTile = new THREE.Mesh(
+            new THREE.BoxGeometry(0.90, 0.07, 0.90),
+            new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.75 })
+          );
+          eTile.position.set(pt[0] - offX, 0.035, pt[1] - offZ);
+          exploredGroup.add(eTile);
+
+          // Cyan Scanning Marker
+          scanMarker.position.set(pt[0] - offX, 0.08, pt[1] - offZ);
+        }
+
+        document.getElementById('metric-nodes').innerText = idx;
+
+        if (idx < visited.length) {
+          searchAnimTimer = setTimeout(stepSearch, delay);
+        } else {
+          // Finished exploration
+          state.isSearching = false;
+          scanMarker.position.set(0, -10, 0);
+
+          // Render yellow path
+          renderFinalPath(solution.path, offX, offZ);
+          state.plannedPath = solution.path;
+          state.pathIndex = 0;
+
+          document.getElementById('metric-time').innerText = `${solution.execution_time_ms} ms`;
+          document.getElementById('metric-length').innerText = `${solution.path_length} steps`;
+          setStatus('PATH READY');
+          addLog(`Path found! Length: ${solution.path_length} steps in ${solution.execution_time_ms} ms`, 'success');
+        }
+      }
+
+      stepSearch();
+    }
+
+    function renderFinalPath(path, offX, offZ) {
+      while (pathGroup.children.length) pathGroup.remove(pathGroup.children[0]);
+      path.forEach(pt => {
+        const pTile = new THREE.Mesh(
+          new THREE.BoxGeometry(0.78, 0.09, 0.78),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+        );
+        pTile.position.set(pt[0] - offX, 0.05, pt[1] - offZ);
+        // White center dot
+        const dot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.12, 0.15, 12),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        dot.position.y = 0.05;
+        pTile.add(dot);
+        pathGroup.add(pTile);
+      });
+    }
+
+    // ========================================================
+    // AUTONOMOUS ROBOT NAVIGATION WITH DYNAMIC REPLANNING
+    // ========================================================
+    let navAnimTimer = null;
+    async function startRobot() {
+      if (state.isSearching) {
+        state.isSearching = false;
+        clearTimeout(searchAnimTimer);
+      }
+
+      if (!state.plannedPath || state.plannedPath.length === 0) {
+        addLog(`Calculating route with ${state.algorithm}...`);
+        const sol = await solveCurrentMaze();
+        if (sol && sol.success) {
+          const offX = (state.maze.width - 1) / 2;
+          const offZ = (state.maze.height - 1) / 2;
+          renderFinalPath(sol.path, offX, offZ);
+          state.plannedPath = sol.path;
+          state.pathIndex = 0;
+        } else {
+          setStatus('BLOCKED');
+          addLog('Cannot start: Destination unreachable!', 'danger');
+          return;
+        }
+      }
+
+      state.isNavigating = true;
+      setStatus('NAVIGATING');
+      addLog('Robot autonomous motion initiated.');
+      stepRobot();
+    }
+
+    function stepRobot() {
+      if (!state.isNavigating || state.isPaused) return;
+
+      if (state.pathIndex + 1 >= state.plannedPath.length) {
+        state.isNavigating = false;
+        setStatus('DESTINATION REACHED');
+        addLog(`Goal reached successfully! Travelled ${state.cellsTravelled} cells.`, 'success');
+        return;
+      }
+
+      const nextTarget = state.plannedPath[state.pathIndex + 1];
+      const cur = state.robotPos;
+
+      // Calculate facing direction
+      const dx = nextTarget[0] - cur[0];
+      const dy = nextTarget[1] - cur[1];
+      state.facingDir = [dx, dy];
+      updateRobotAngle(state.facingDir);
+
+      // Check Virtual Obstacle Sensor
+      const isBlocked = checkForwardSensor();
+      if (isBlocked) {
+        // DYNAMIC OBSTACLE DETECTED!
+        state.isNavigating = false;
+        setStatus('REPLANNING');
+        addLog(`[WARNING] Obstacle detected at (${nextTarget[0]}, ${nextTarget[1]})! Halting robot.`, 'warn');
+        replanRoute();
+        return;
+      }
+
+      // Smooth Lerp to Next Cell
+      const duration = state.speeds[state.speed].stepDuration * 1000;
+      const offX = (state.maze.width - 1) / 2;
+      const offZ = (state.maze.height - 1) / 2;
+      const startX = robot.position.x;
+      const startZ = robot.position.z;
+      const targetX = nextTarget[0] - offX;
+      const targetZ = nextTarget[1] - offZ;
+
+      const startTime = performance.now();
+
+      function animateStep(currentTime) {
+        if (!state.isNavigating) return;
+        const elapsed = currentTime - startTime;
+        const t = Math.min(1.0, elapsed / duration);
+        const ease = t * t * (3.0 - 2.0 * t);
+
+        robot.position.x = startX + (targetX - startX) * ease;
+        robot.position.z = startZ + (targetZ - startZ) * ease;
+
+        // Spin wheels
+        robot.wheels.forEach(w => { w.rotation.x += 0.25; });
+
+        if (t < 1.0) {
+          requestAnimationFrame(animateStep);
+        } else {
+          // Finished step
+          state.pathIndex++;
+          state.robotPos = nextTarget;
+          state.cellsTravelled++;
+          updateTelemetryHUD();
+
+          if (state.robotPos[0] === state.maze.goal[0] && state.robotPos[1] === state.maze.goal[1]) {
+            state.isNavigating = false;
+            setStatus('DESTINATION REACHED');
+            addLog(`Destination Reached! Total cells travelled: ${state.cellsTravelled}`, 'success');
+          } else {
+            navAnimTimer = setTimeout(stepRobot, 10);
+          }
+        }
+      }
+
+      requestAnimationFrame(animateStep);
+    }
+
+    async function replanRoute() {
+      addLog(`Recalculating route from (${state.robotPos[0]}, ${state.robotPos[1]}) using ${state.algorithm}...`);
+      const sol = await solveCurrentMaze();
+
+      if (sol && sol.success && sol.path.length > 0) {
+        const offX = (state.maze.width - 1) / 2;
+        const offZ = (state.maze.height - 1) / 2;
+        renderFinalPath(sol.path, offX, offZ);
+        state.plannedPath = sol.path;
+        state.pathIndex = 0;
+        addLog(`New route found! ${sol.path.length} steps. Resuming navigation.`, 'success');
+        state.isNavigating = true;
+        setStatus('NAVIGATING');
+        stepRobot();
+      } else {
+        setStatus('BLOCKED');
+        addLog('[ERROR] Goal is completely unreachable! All corridors blocked.', 'danger');
+      }
+    }
+
+    function checkForwardSensor() {
+      const rx = state.robotPos[0];
+      const ry = state.robotPos[1];
+      const dx = state.facingDir[0];
+      const dy = state.facingDir[1];
+
+      let dist = 8.0;
+      let blocked = false;
+
+      for (let s = 1; s <= 8; s++) {
+        const cx = rx + dx * s;
+        const cy = ry + dy * s;
+        if (cx < 0 || cx >= state.maze.width || cy < 0 || cy >= state.maze.height || state.maze.grid[cy][cx] === 1) {
+          dist = s;
+          if (s === 1) blocked = true;
+          break;
+        }
+      }
+
+      // Update laser visual
+      const beamLen = Math.max(0.2, Math.min(dist, 6.0));
+      laserBeam.scale.z = beamLen;
+      laserBeam.position.z = 0.42 + (beamLen / 2);
+
+      const badge = document.getElementById('sensor-status-badge');
+      document.getElementById('sensor-dist-val').innerText = `Dist: ${dist.toFixed(1)} u`;
+
+      if (blocked) {
+        laserBeam.material.color.setHex(0xef4444);
+        robot.leds.forEach(l => l.material.color.setHex(0xef4444));
+        badge.className = 'sensor-status-badge blocked';
+        badge.innerText = 'SENSOR STATUS: BLOCKED';
+      } else if (dist <= 2.0) {
+        laserBeam.material.color.setHex(0xf59e0b);
+        robot.leds.forEach(l => l.material.color.setHex(0xf59e0b));
+        badge.className = 'sensor-status-badge caution';
+        badge.innerText = 'SENSOR STATUS: CAUTION';
+      } else {
+        laserBeam.material.color.setHex(0x00d9ff);
+        robot.leds.forEach(l => l.material.color.setHex(0x00d9ff));
+        badge.className = 'sensor-status-badge';
+        badge.innerText = 'SENSOR STATUS: CLEAR';
+      }
+
+      return blocked;
+    }
+
+    function togglePauseResume() {
+      state.isPaused = !state.isPaused;
+      const btn = document.getElementById('btn-pause');
+      if (state.isPaused) {
+        btn.innerText = 'RESUME';
+        btn.classList.add('active');
+        setStatus('PAUSED');
+        addLog('Simulation paused.');
+      } else {
+        btn.innerText = 'PAUSE';
+        btn.classList.remove('active');
+        setStatus('NAVIGATING');
+        addLog('Simulation resumed.');
+        stepRobot();
+      }
+    }
+
+    function resetSimulation() {
+      state.isSearching = false;
+      state.isNavigating = false;
+      state.isPaused = false;
+      clearTimeout(searchAnimTimer);
+      clearTimeout(navAnimTimer);
+      clearSearchVisuals();
+
+      if (state.maze) {
+        setRobotPosInstant(state.maze.start[0], state.maze.start[1], [0, 1]);
+        state.plannedPath = [];
+        state.cellsTravelled = 0;
+        state.pathIndex = 0;
+      }
+      setStatus('IDLE');
+      document.getElementById('metric-time').innerText = '-- ms';
+      document.getElementById('metric-nodes').innerText = '0';
+      document.getElementById('metric-length').innerText = '-- steps';
+      addLog('Simulation reset.');
+    }
+
+    // ========================================================
+    // INTERACTIVE DYNAMIC OBSTACLE PLACEMENT
+    // ========================================================
+    function toggleObstacleMode() {
+      state.isObstacleMode = !state.isObstacleMode;
+      const btn = document.getElementById('btn-obstacle-mode');
+      if (state.isObstacleMode) {
+        btn.innerText = 'OBSTACLE MODE: ON (CLICK MAZE)';
+        btn.classList.add('active');
+        addLog('Dynamic Obstacle Mode Active: Click any maze tile to place/remove a wall block.', 'warn');
+      } else {
+        btn.innerText = 'DYNAMIC OBSTACLE: OFF (CLICK)';
+        btn.classList.remove('active');
+        addLog('Dynamic Obstacle Mode Deactivated.');
+      }
+    }
+
+    window.addEventListener('click', (e) => {
+      if (!state.isObstacleMode || !state.maze) return;
+      // Raycast against floor tiles
+      mouseVec.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseVec.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouseVec, camera);
+
+      const intersects = raycaster.intersectObjects(floorTilesGroup.children);
+      if (intersects.length > 0) {
+        const hit = intersects[0].object;
+        const gx = hit.userData.gx;
+        const gy = hit.userData.gy;
+
+        // Cannot place on start, goal, or robot position
+        if ((gx === state.maze.start[0] && gy === state.maze.start[1]) ||
+            (gx === state.maze.goal[0] && gy === state.maze.goal[1]) ||
+            (gx === state.robotPos[0] && gy === state.robotPos[1])) {
+          return;
+        }
+
+        const offX = (state.maze.width - 1) / 2;
+        const offZ = (state.maze.height - 1) / 2;
+        const key = `${gx},${gy}`;
+
+        if (state.maze.grid[gy][gx] === 0) {
+          // Add Obstacle
+          state.maze.grid[gy][gx] = 1;
+          state.dynamicObstacles.add(key);
+
+          const obsMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 1.05, 0.95),
+            new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+          );
+          obsMesh.position.set(gx - offX, 0.525, gy - offZ);
+          obsMesh.userData = { gx, gy, key };
+          obstacleGroup.add(obsMesh);
+
+          addLog(`[OBSTACLE PLACED] Dynamic barrier placed at (${gx}, ${gy}).`, 'warn');
+        } else if (state.dynamicObstacles.has(key)) {
+          // Remove dynamic obstacle
+          state.maze.grid[gy][gx] = 0;
+          state.dynamicObstacles.delete(key);
+
+          for (let i = 0; i < obstacleGroup.children.length; i++) {
+            if (obstacleGroup.children[i].userData.key === key) {
+              obstacleGroup.remove(obstacleGroup.children[i]);
+              break;
+            }
+          }
+          addLog(`[OBSTACLE REMOVED] Barrier at (${gx}, ${gy}) cleared.`);
+        }
+      }
+    });
+
+    // ========================================================
+    // BENCHMARK COMPARISON
+    // ========================================================
+    async function runBenchmark() {
+      if (!state.maze) return;
+      addLog('Running comparative benchmark (BFS vs DFS vs A*)...');
+      let data;
+      let isLocal = false;
+      try {
+        const res = await fetch('/api/compare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            grid: state.maze.grid,
+            start: state.maze.start,
+            goal: state.maze.goal,
+            difficulty: state.difficulty
+          })
+        });
+        if (!res.ok) throw new Error('Backend unavailable');
+        data = await res.json();
+      } catch (err) {
+        isLocal = true;
+        const bfs = localSolve(state.maze.grid, state.maze.start, state.maze.goal, 'BFS');
+        const dfs = localSolve(state.maze.grid, state.maze.start, state.maze.goal, 'DFS');
+        const astar = localSolve(state.maze.grid, state.maze.start, state.maze.goal, 'A*');
+        const results = [bfs, dfs, astar].map(r => ({
+          algorithm: r.algorithm,
+          execution_time_ms: r.execution_time_ms,
+          visited_nodes: r.visited_nodes_count,
+          path_length: r.path_length,
+          path_cost: r.path_cost,
+          success: r.success,
+          status: r.success ? 'Success' : 'Failure'
+        }));
+        const csvContent = [
+          'algorithm,execution_time_ms,visited_nodes,path_length,path_cost,success,status',
+          ...results.map(r => `${r.algorithm},${r.execution_time_ms},${r.visited_nodes},${r.path_length},${r.path_cost},${r.success},${r.status}`)
+        ].join('\n');
+        const csvBlob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        data = {
+          results,
+          chart_url: localBuildSVGChart(results),
+          csv_url: URL.createObjectURL(csvBlob)
+        };
+      }
+
+      const tbody = document.getElementById('compare-tbody');
+      tbody.innerHTML = '';
+
+      data.results.forEach(r => {
+        const opt = r.algorithm === 'DFS' ? 'Suboptimal' : 'Shortest';
+        tbody.innerHTML += `
+          <tr>
+            <td style="font-weight: 700; color: var(--accent-blue);">${r.algorithm}</td>
+            <td>${r.execution_time_ms} ms</td>
+            <td>${r.visited_nodes}</td>
+            <td>${r.path_length} steps</td>
+            <td style="color: ${r.algorithm === 'DFS' ? '#fbbf24' : '#34d399'};">${opt}</td>
+            <td><span style="color: #34d399;">${r.status}</span></td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('chart-img').src = isLocal ? data.chart_url : (data.chart_url + '?t=' + Date.now());
+      const csvLink = document.querySelector('#compare-modal a[download]');
+      if (csvLink && data.csv_url) csvLink.href = data.csv_url;
+      document.getElementById('compare-modal').style.display = 'flex';
+      addLog('Comparison complete! Modal table and charts ready.', 'success');
+    }
+
+    function closeBenchmark() {
+      document.getElementById('compare-modal').style.display = 'none';
+    }
+
+    // ========================================================
+    // UI HELPERS & LOGGING
+    // ========================================================
+    function setDifficulty(diff) {
+      state.difficulty = diff;
+      document.querySelectorAll('#diff-btns button').forEach(b => b.classList.toggle('active', b.innerText.toLowerCase().startsWith(diff.slice(0, 3).toLowerCase())));
+      generateMaze();
+    }
+
+    function setAlgorithm(algo) {
+      state.algorithm = algo;
+      document.querySelectorAll('#algo-btns button').forEach(b => b.classList.toggle('active', b.innerText.includes(algo)));
+      document.getElementById('badge-algo').innerText = `ALGO: ${algo}`;
+
+      const meta = ALGO_METADATA[algo];
+      document.getElementById('algo-name').innerText = meta.name;
+      document.getElementById('algo-ds').innerText = meta.ds;
+      document.getElementById('algo-opt').innerText = meta.opt;
+      document.getElementById('algo-comp').innerText = meta.comp;
+      addLog(`Selected algorithm: ${algo}`);
+    }
+
+    function setSpeed(spd) {
+      state.speed = spd;
+      document.querySelectorAll('#speed-btns button').forEach(b => b.classList.toggle('active', b.innerText === spd));
+      addLog(`Speed set to ${spd}`);
+    }
+
+    function setCameraView(mode) {
+      state.cameraMode = mode;
+      document.querySelectorAll('#cam-btns button').forEach(b => b.classList.toggle('active', b.innerText.toUpperCase().includes(mode.slice(0, 3))));
+
+      if (!state.maze) return;
+      const maxDim = Math.max(state.maze.width, state.maze.height);
+
+      if (mode === 'ORBIT') {
+        controls.enabled = true;
+        camera.position.set(0, maxDim * 1.25 + 5, maxDim * 1.1);
+        camera.lookAt(0, 0, 0);
+        controls.target.set(0, 0, 0);
+      } else if (mode === 'TOP_DOWN') {
+        controls.enabled = true;
+        camera.position.set(0, maxDim * 1.8, 0.001);
+        camera.lookAt(0, 0, 0);
+        controls.target.set(0, 0, 0);
+      } else if (mode === 'FOLLOW') {
+        controls.enabled = false;
+      }
+    }
+
+    function setStatus(s) {
+      const el = document.getElementById('badge-status');
+      el.querySelector('span').innerText = `STATUS: ${s}`;
+    }
+
+    function updateTelemetryHUD() {
+      document.getElementById('tele-pos').innerText = `(${state.robotPos[0]}, ${state.robotPos[1]})`;
+      document.getElementById('tele-cells-travelled').innerText = state.cellsTravelled;
+
+      let heading = 'SOUTH';
+      const d = state.facingDir;
+      if (d[0] === 0 && d[1] === -1) heading = 'NORTH';
+      else if (d[0] === 1 && d[1] === 0) heading = 'EAST';
+      else if (d[0] === 0 && d[1] === 1) heading = 'SOUTH';
+      else if (d[0] === -1 && d[1] === 0) heading = 'WEST';
+      document.getElementById('tele-heading').innerText = heading;
+
+      if (state.maze) {
+        const dist = Math.abs(state.robotPos[0] - state.maze.goal[0]) + Math.abs(state.robotPos[1] - state.maze.goal[1]);
+        document.getElementById('tele-dist-goal').innerText = `${dist} units`;
+      }
+    }
+
+    function addLog(msg, type = '') {
+      const el = document.getElementById('event-log');
+      const time = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      div.className = `log-item ${type}`;
+      div.innerHTML = `<span class="log-time">[${time}]</span> ${msg}`;
+      el.appendChild(div);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    // ========================================================
+    // RENDER LOOP & RESIZE
+    // ========================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // LiDAR Dome rotation
+      if (robot.lidarPuck) {
+        robot.lidarPuck.rotation.y += 0.08;
+      }
+
+      // Camera Follow Mode
+      if (state.cameraMode === 'FOLLOW') {
+        const offset = new THREE.Vector3(0, 4.5, -6.0);
+        const targetCam = robot.position.clone().add(offset);
+        camera.position.lerp(targetCam, 0.08);
+        camera.lookAt(robot.position.clone().add(new THREE.Vector3(0, 0.5, 0)));
+      } else {
+        controls.update();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Initial Start
+    animate();
+    generateMaze();
+    addLog('System online. Ready for simulation.');
+  </script>
+</body>
+</html>

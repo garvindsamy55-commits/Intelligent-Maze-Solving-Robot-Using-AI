@@ -1,0 +1,19 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Matplotlib / temp caches
+tmp_mpl/
+.matplotlib/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
