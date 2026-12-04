@@ -1,0 +1,13 @@
+{
+  "name": "intelligent-maze-solving-robot-ai",
+  "version": "1.0.0",
+  "description": "3D Autonomous Maze-Solving Robot Simulation using AI (BFS, DFS, A*)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "deploy": "vercel --prod"
+  },
+  "devDependencies": {
+    "vercel": "^41.0.0"
+  }
+}

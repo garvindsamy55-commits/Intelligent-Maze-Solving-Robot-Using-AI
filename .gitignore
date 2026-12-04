@@ -12,6 +12,10 @@ __pycache__/
 tmp_mpl/
 .matplotlib/
 
+# Node.js
+node_modules/
+.vercel/
+
 # IDE & OS
 .vscode/
 .idea/
